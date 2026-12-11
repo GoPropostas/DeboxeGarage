@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel | DEBOXE GARAGE</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+.painel{max-width:640px;margin:0 auto;padding:3rem 5vw}
+.painel h1{font-family:var(--display);font-size:2rem;margin-bottom:1.5rem}
+fieldset{border:1px solid var(--grafite);padding:1.2rem;margin-bottom:1.2rem}
+legend{font-family:var(--display);padding:0 .4rem}
+label{display:block;font-weight:600;margin:.8rem 0 .3rem}
+input{width:100%;padding:.7rem;background:#000;border:1px solid var(--grafite);color:var(--texto);font:inherit}
+input:focus{border-color:var(--vermelho)}
+.dica{color:var(--texto-2);font-size:.85rem}
+.aviso{margin:1rem 0;min-height:1.4em}
+.aviso.erro{color:var(--vermelho-luz)}
+.aviso.ok{color:#5fd068}
+button{border:0;cursor:pointer;font-size:1rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="topo"><a href="/" class="logo">DEBOXE<span>GARAGE</span></a><nav><a href="/">Ver site</a></nav></header>
+<main class="painel">
+  <section id="tela-login" hidden>
+    <h1>Entrar no painel</h1>
+    <label for="senha">Senha</label>
+    <input id="senha" type="password" autocomplete="current-password">
+    <p class="aviso" id="aviso-login"></p>
+    <button class="btn btn-vermelho" id="btn-entrar">Entrar</button>
+  </section>
+
+  <section id="tela-painel" hidden>
+    <h1>Painel</h1>
+    <fieldset><legend>Meta de seguidores</legend>
+      <label for="meta_atual">Seguidores atuais</label><input id="meta_atual" inputmode="numeric">
+      <label for="meta_alvo">Meta</label><input id="meta_alvo" inputmode="numeric">
+    </fieldset>
+    <fieldset><legend>Carro em destaque</legend>
+      <label for="destaque_titulo">Título</label><input id="destaque_titulo" maxlength="80">
+      <label for="destaque_imagem">Link da foto</label><input id="destaque_imagem" placeholder="https://...">
+      <p class="dica">Deixe vazio para usar o carro ilustrado. O envio de fotos direto pelo painel chega na etapa da galeria.</p>
+    </fieldset>
+    <fieldset><legend>Redes sociais</legend>
+      <label for="tiktok">TikTok</label><input id="tiktok" placeholder="https://www.tiktok.com/@...">
+      <label for="instagram">Instagram</label><input id="instagram" placeholder="https://www.instagram.com/...">
+      <label for="youtube">YouTube</label><input id="youtube" placeholder="https://www.youtube.com/@...">
+      <label for="whatsapp">WhatsApp</label><input id="whatsapp" placeholder="https://wa.me/5562...">
+      <p class="dica">Redes deixadas em branco não aparecem no site.</p>
+    </fieldset>
+    <p class="aviso" id="aviso-painel"></p>
+    <div class="acoes">
+      <button class="btn btn-vermelho" id="btn-salvar">Salvar alterações</button>
+      <button class="btn btn-linha" id="btn-sair">Sair</button>
+    </div>
+  </section>
+</main>
+<script>
+const CAMPOS=["meta_atual","meta_alvo","destaque_titulo","destaque_imagem","tiktok","instagram","youtube","whatsapp"];
+const $=id=>document.getElementById(id);
+const api=(p,m="GET",b)=>fetch(p,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined});
+function aviso(id,t,tipo){const e=$(id);e.textContent=t;e.className="aviso "+(tipo||"");}
+async function carregar(){
+  const r=await api("/api/admin/config");
+  if(r.status===401){$("tela-login").hidden=false;$("tela-painel").hidden=true;$("senha").focus();return;}
+  const c=await r.json();
+  if(!r.ok){$("tela-login").hidden=false;aviso("aviso-login",c.erro||"Erro ao carregar.","erro");return;}
+  CAMPOS.forEach(k=>$(k).value=c[k]||"");
+  $("tela-login").hidden=true;$("tela-painel").hidden=false;
+}
+async function entrar(){
+  aviso("aviso-login","Entrando...");
+  const r=await api("/api/admin/login","POST",{senha:$("senha").value});
+  const d=await r.json();
+  if(r.ok){$("senha").value="";aviso("aviso-login","");carregar();} else aviso("aviso-login",d.erro,"erro");
+}
+$("btn-entrar").onclick=entrar;
+$("senha").onkeydown=e=>{if(e.key==="Enter")entrar();};
+$("btn-salvar").onclick=async()=>{
+  const b={};CAMPOS.forEach(k=>b[k]=$(k).value);
+  aviso("aviso-painel","Salvando...");
+  const r=await api("/api/admin/config","PUT",b);const d=await r.json();
+  if(r.ok)aviso("aviso-painel","Alterações salvas. Já estão no site.","ok");
+  else if(r.status===401)carregar(); else aviso("aviso-painel",d.erro,"erro");
+};
+$("btn-sair").onclick=async()=>{await api("/api/admin/logout","POST",{});carregar();};
+carregar();
+</script>
+</body>
+</html>

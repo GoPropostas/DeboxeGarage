@@ -7,5 +7,12 @@
     "directory": "./public",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "deboxe-db",
+      "database_id": "af3a7ab0-34eb-4d43-9cf3-be20764ea1d6"
+    }
+  ],
   "observability": { "enabled": true }
 }
